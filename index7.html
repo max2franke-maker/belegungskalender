@@ -1,0 +1,636 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Belegungskalender – Jahresübersicht</title>
+  <style>
+    :root{
+      --bg:#f6f7fb;
+      --surface:#ffffff;
+      --surface2:#fbfbfd;
+      --text:#0f172a;
+      --muted:#64748b;
+      --border:#e2e8f0;
+      --shadow:0 8px 24px rgba(15,23,42,.06);
+      --shadow2:0 2px 10px rgba(15,23,42,.05);
+
+      --blue:#3b82f6;
+      --yellow:#facc15;
+      --green:#22c55e;
+      --pink:#ec4899;
+      --orange:#f97316;
+      --violet:#a855f7;
+      --red:#ef4444;
+    }
+
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,Arial,sans-serif;
+      background:var(--bg);
+      color:var(--text);
+    }
+    header{
+      padding:16px;
+      background:rgba(255,255,255,.8);
+      backdrop-filter:saturate(180%) blur(10px);
+      position:sticky; top:0; z-index:10;
+      border-bottom:1px solid var(--border);
+    }
+    h1{margin:0;font-size:20px;letter-spacing:.2px}
+    main{padding:16px;max-width:1200px;margin:0 auto}
+
+    .toolbar{display:grid;grid-template-columns:1.25fr 1fr;gap:12px;margin-bottom:16px}
+    @media (max-width:900px){.toolbar{grid-template-columns:1fr}}
+
+    .panel{
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:12px;
+      box-shadow:var(--shadow2);
+    }
+    .hint{font-size:12px;color:var(--muted);line-height:1.35}
+    label{display:block;font-size:12px;color:var(--muted);margin:10px 0 6px}
+    select,button,input{
+      width:100%;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid var(--border);
+      background:var(--surface2);
+      color:var(--text);
+      outline:none;
+      font-weight:700;
+    }
+    select:focus,input:focus,button:focus{box-shadow:0 0 0 3px rgba(59,130,246,.15)}
+    button{cursor:pointer}
+    .btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+    .primary{
+      background:var(--blue);
+      border-color:transparent;
+      color:#fff;
+    }
+    .danger{
+      background:var(--red);
+      border-color:transparent;
+      color:#fff;
+    }
+    .ghost{
+      background:#fff;
+      border-color:var(--border);
+      color:var(--text);
+    }
+    .ghost:hover{background:#f9fafb}
+    .legend{display:flex;gap:12px;margin-top:12px;font-size:13px;flex-wrap:wrap}
+    .dot{width:12px;height:12px;border-radius:4px;display:inline-block;margin-right:6px}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace}
+    .box{background:#fff}
+
+    .year{
+      display:grid;
+      grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+      gap:12px;
+    }
+    .month{
+      background:var(--surface);
+      border:1px solid var(--border);
+      border-radius:14px;
+      padding:10px;
+      box-shadow:var(--shadow2);
+    }
+    .month h2{
+      margin:0 0 6px;
+      font-size:16px;
+      color:var(--text);
+    }
+    .days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+    .day{
+      border:1px solid var(--border);
+      border-radius:10px;
+      min-height:32px;
+      padding:4px 6px;
+      font-size:11px;
+      background:#fff;
+      user-select:none;
+      cursor:pointer;
+      position:relative;
+      transition:transform .05s ease, box-shadow .08s ease;
+    }
+    .day:hover{
+      box-shadow:0 6px 16px rgba(15,23,42,.08);
+      transform:translateY(-1px);
+    }
+
+    /* Einfache Statusfarben (wenn genau 1 Typ auf dem Tag liegt) */
+    .day.external{
+      background:rgba(239,68,68,.22);
+      border-color:rgba(239,68,68,.45);
+    }
+    .day.max{
+      background:rgba(59,130,246,.20);
+      border-color:rgba(59,130,246,.45);
+    }
+    .day.nadja{
+      background:rgba(250,204,21,.22);
+      border-color:rgba(250,204,21,.55);
+    }
+    .day.nora_carsten{
+      background:rgba(34,197,94,.20);
+      border-color:rgba(34,197,94,.45);
+    }
+    .day.jannis{
+      background:rgba(236,72,153,.18);
+      border-color:rgba(236,72,153,.45);
+    }
+    .day.leo{
+      background:rgba(249,115,22,.18);
+      border-color:rgba(249,115,22,.45);
+    }
+    .day.miriam_kui{
+      background:rgba(168,85,247,.18);
+      border-color:rgba(168,85,247,.45);
+    }
+
+    /* Split-Tage: Hintergrund setzen wir inline per Gradient */
+    .day.split{ border-color: rgba(15,23,42,.15); }
+
+    /* Preview/Selection */
+    .day.preview{
+      outline:2px solid rgba(250,204,21,.55);
+      box-shadow: inset 0 0 0 9999px rgba(250,204,21,.10);
+    }
+    .day.start{
+      outline:2px solid rgba(250,204,21,.8);
+      box-shadow: inset 0 0 0 9999px rgba(250,204,21,.08);
+    }
+    .day.end{
+      outline:2px solid rgba(250,204,21,.8);
+      box-shadow: inset 0 0 0 9999px rgba(250,204,21,.14);
+    }
+
+    /* Buchungsliste */
+    .list{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+    .row{
+      display:grid;
+      grid-template-columns: 1fr auto;
+      gap:10px;
+      align-items:center;
+      padding:10px;
+      border:1px solid var(--border);
+      border-radius:12px;
+      background:#fff;
+      box-shadow:var(--shadow2);
+    }
+    .row .title{font-weight:800;font-size:13px}
+    .row .meta{font-size:12px;color:var(--muted);margin-top:2px}
+    .pill{display:inline-flex;align-items:center;gap:8px}
+    .pill .swatch{width:10px;height:10px;border-radius:4px;display:inline-block}
+    .iconbtn{
+      width:auto;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid var(--border);
+      background:#fff;
+      color:var(--text);
+      font-weight:900;
+      cursor:pointer;
+    }
+    .iconbtn:hover{background:#f9fafb}
+
+    /* Kleine Hilfslinie für ruhigere Optik */
+    .subtleline{
+      height:1px;background:var(--border);margin:12px 0;
+    }
+  </style>
+</head>
+
+<body>
+<header>
+  <h1>Belegungskalender – Jahresübersicht</h1>
+</header>
+
+<main>
+  <div class="toolbar">
+    <!-- LINKS: Eingabe -->
+    <div class="panel">
+      <div class="hint">
+        1) Klick Start-Tag (gelb markiert)<br>
+        2) Klick End-Tag (Bereich gelb)<br>
+        3) Person wählen<br>
+        4) „Zeitraum speichern“<br><br>
+        <b>Einzelne Buchung löschen:</b> in der Liste rechts auf 🗑 klicken.<br>
+        <b>Schnell löschen:</b> <span class="mono">Alt/Option</span> + Klick auf einen belegten Tag löscht die “wichtigste” Buchung an diesem Tag.
+      </div>
+
+      <div class="subtleline"></div>
+
+      <label>Person / Kategorie</label>
+      <select id="uiType">
+        <option value="external">Externe Mieter (Rot)</option>
+        <option value="max">Max (Blau)</option>
+        <option value="nadja">Nadja (Gelb)</option>
+        <option value="nora_carsten">Nora/Carsten (Grün)</option>
+        <option value="jannis">Jannis (Pink)</option>
+        <option value="leo">Leo (Orange)</option>
+        <option value="miriam_kui">Miriam/Kui (Violett)</option>
+      </select>
+
+      <div class="btnrow">
+        <button class="primary" id="uiSave">Zeitraum speichern</button>
+        <button class="ghost" id="uiClear">Auswahl löschen</button>
+      </div>
+
+      <div class="btnrow">
+        <button class="danger" id="uiClearAll">Alles löschen</button>
+        <button class="ghost" id="uiExport">Export (kopieren)</button>
+      </div>
+
+      <label>Import (JSON einfügen + Enter)</label>
+      <input id="uiImport" class="box" placeholder='[{"id":"...","start":"YYYY-MM-DD","end":"YYYY-MM-DD","type":"external"}]' />
+
+      <div class="legend">
+        <div><span class="dot" style="background:var(--red)"></span>Externe Mieter</div>
+        <div><span class="dot" style="background:var(--blue)"></span>Max</div>
+        <div><span class="dot" style="background:var(--yellow)"></span>Nadja</div>
+        <div><span class="dot" style="background:var(--green)"></span>Nora/Carsten</div>
+        <div><span class="dot" style="background:var(--pink)"></span>Jannis</div>
+        <div><span class="dot" style="background:var(--orange)"></span>Leo</div>
+        <div><span class="dot" style="background:var(--violet)"></span>Miriam/Kui</div>
+        <div><span class="dot" style="background:var(--yellow)"></span>Auswahl</div>
+      </div>
+    </div>
+
+    <!-- RECHTS: Auswahl + Liste -->
+    <div class="panel">
+      <div class="hint">
+        Start: <span class="mono" id="uiStart">–</span><br>
+        Ende: <span class="mono" id="uiEnd">–</span>
+      </div>
+
+      <div class="subtleline"></div>
+
+      <div class="hint"><b>Deine Buchungen</b> (einzeln löschbar):</div>
+      <div id="bookingsList" class="list"></div>
+
+      <div class="hint" style="margin-top:12px;">
+        Hinweis: Aktuell wird alles nur in <b>diesem Browser</b> gespeichert (localStorage).
+      </div>
+    </div>
+  </div>
+
+  <div class="year" id="calendar"></div>
+</main>
+
+<script>
+  const year = new Date().getFullYear();
+  const calendar = document.getElementById("calendar");
+
+  const months = ["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+
+  const TYPE_PRIORITY = {
+    external: 7, max: 6, nadja: 5, nora_carsten: 4, jannis: 3, leo: 2, miriam_kui: 1
+  };
+
+  const TYPE_LABEL = {
+    external: "Externe Mieter",
+    max: "Max",
+    nadja: "Nadja",
+    nora_carsten: "Nora/Carsten",
+    jannis: "Jannis",
+    leo: "Leo",
+    miriam_kui: "Miriam/Kui"
+  };
+
+  const TYPE_HEX = {
+    external: "#ef4444",
+    max: "#3b82f6",
+    nadja: "#facc15",
+    nora_carsten: "#22c55e",
+    jannis: "#ec4899",
+    leo: "#f97316",
+    miriam_kui: "#a855f7"
+  };
+
+  const STORAGE_KEY = `bookings_${year}`;
+
+  function genId(){
+    return `${Date.now()}_${Math.random().toString(16).slice(2)}`;
+  }
+
+  function normalizeBooking(b){
+    if (!b.id) b.id = genId();
+    return b;
+  }
+
+  function loadBookings(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr.map(normalizeBooking) : [];
+    } catch { return []; }
+  }
+
+  function saveBookings(list){
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
+  }
+
+  let bookings = loadBookings();
+
+  // UI
+  const uiType = document.getElementById("uiType");
+  const uiSave = document.getElementById("uiSave");
+  const uiClear = document.getElementById("uiClear");
+  const uiClearAll = document.getElementById("uiClearAll");
+  const uiExport = document.getElementById("uiExport");
+  const uiImport = document.getElementById("uiImport");
+  const uiStart = document.getElementById("uiStart");
+  const uiEnd = document.getElementById("uiEnd");
+  const bookingsList = document.getElementById("bookingsList");
+
+  let selStart = null;
+  let selEnd = null;
+
+  const pad2 = (n)=>String(n).padStart(2,"0");
+  const iso = (y,m,d)=>`${y}-${pad2(m)}-${pad2(d)}`;
+  const normalizeRange = (a,b)=> a<=b ? [a,b] : [b,a];
+
+  function hexToRgba(hex, alpha){
+    const h = hex.replace("#","").trim();
+    const full = (h.length === 3) ? h.split("").map(c=>c+c).join("") : h;
+    const n = parseInt(full, 16);
+    const r = (n >> 16) & 255;
+    const g = (n >> 8) & 255;
+    const b = n & 255;
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+
+  function updateUI(){
+    uiStart.textContent = selStart || "–";
+    uiEnd.textContent = selEnd || "–";
+  }
+
+  function clearPreview(){
+    document.querySelectorAll(".day.preview, .day.start, .day.end")
+      .forEach(el => el.classList.remove("preview","start","end"));
+  }
+
+  function applyPreview(){
+    clearPreview();
+
+    if(selStart){
+      const elS = document.querySelector(`.day[data-date="${selStart}"]`);
+      if(elS) elS.classList.add("start");
+    }
+    if(selEnd){
+      const elE = document.querySelector(`.day[data-date="${selEnd}"]`);
+      if(elE) elE.classList.add("end");
+    }
+
+    if(!selStart || !selEnd) return;
+    const [s,e] = normalizeRange(selStart, selEnd);
+    document.querySelectorAll(".day[data-date]").forEach(el=>{
+      const d = el.dataset.date;
+      if(d>=s && d<=e) el.classList.add("preview");
+    });
+  }
+
+  function clearTypeClasses(el){
+    el.classList.remove("external","max","nadja","nora_carsten","jannis","leo","miriam_kui","split");
+    el.style.background = "";
+    el.style.borderColor = "";
+  }
+
+  function coveringBookings(dateStr){
+    return bookings.filter(b => dateStr >= b.start && dateStr <= b.end);
+  }
+
+  function coveringTypesDistinct(dateStr){
+    const set = new Set();
+    for(const b of bookings){
+      if(dateStr >= b.start && dateStr <= b.end) set.add(b.type);
+    }
+    const arr = Array.from(set);
+    arr.sort((a,b)=> (TYPE_PRIORITY[b] ?? 0) - (TYPE_PRIORITY[a] ?? 0));
+    return arr;
+  }
+
+  function deleteBookingById(id){
+    bookings = bookings.filter(b => b.id !== id);
+    saveBookings(bookings);
+    renderAll();
+  }
+
+  function renderBookingsList(){
+    bookingsList.innerHTML = "";
+
+    if(bookings.length === 0){
+      const empty = document.createElement("div");
+      empty.className = "hint";
+      empty.textContent = "Noch keine Buchungen gespeichert.";
+      bookingsList.appendChild(empty);
+      return;
+    }
+
+    const sorted = [...bookings].sort((a,b)=> (a.start > b.start ? 1 : -1));
+
+    for(const b of sorted){
+      const row = document.createElement("div");
+      row.className = "row";
+
+      const left = document.createElement("div");
+
+      const title = document.createElement("div");
+      title.className = "title";
+
+      const swatch = document.createElement("span");
+      swatch.className = "swatch";
+      swatch.style.background = TYPE_HEX[b.type] || "#94a3b8";
+
+      const pill = document.createElement("span");
+      pill.className = "pill";
+      pill.appendChild(swatch);
+
+      const name = document.createElement("span");
+      name.textContent = TYPE_LABEL[b.type] || b.type;
+      pill.appendChild(name);
+
+      title.appendChild(pill);
+
+      const meta = document.createElement("div");
+      meta.className = "meta mono";
+      meta.textContent = `${b.start} → ${b.end}`;
+
+      left.appendChild(title);
+      left.appendChild(meta);
+
+      const del = document.createElement("button");
+      del.className = "iconbtn";
+      del.title = "Diese Buchung löschen";
+      del.textContent = "🗑";
+      del.addEventListener("click", () => deleteBookingById(b.id));
+
+      row.appendChild(left);
+      row.appendChild(del);
+
+      bookingsList.appendChild(row);
+    }
+  }
+
+  function renderCalendar(){
+    calendar.innerHTML = "";
+
+    for(let m=0;m<12;m++){
+      const monthDiv = document.createElement("div");
+      monthDiv.className = "month";
+
+      const h2 = document.createElement("h2");
+      h2.textContent = months[m];
+      monthDiv.appendChild(h2);
+
+      const daysDiv = document.createElement("div");
+      daysDiv.className = "days";
+
+      const firstDay = new Date(year, m, 1).getDay(); // 0=So
+      const daysInMonth = new Date(year, m+1, 0).getDate();
+      const offset = (firstDay + 6) % 7; // Mo=0
+
+      for(let i=0;i<offset;i++) daysDiv.appendChild(document.createElement("div"));
+
+      for(let d=1; d<=daysInMonth; d++){
+        const dayDiv = document.createElement("div");
+        dayDiv.className = "day";
+        dayDiv.textContent = d;
+
+        const dateStr = iso(year, m+1, d);
+        dayDiv.dataset.date = dateStr;
+
+        clearTypeClasses(dayDiv);
+
+        const types = coveringTypesDistinct(dateStr);
+
+        if(types.length === 1){
+          dayDiv.classList.add(types[0]);
+        } else if(types.length >= 2){
+          // Split nur wenn 2 verschiedene Typen existieren (Grundfarbe zählt NICHT)
+          const t1 = types[0];
+          const t2 = types[1];
+          if(t1 && t2 && t1 !== t2 && TYPE_HEX[t1] && TYPE_HEX[t2]){
+            const a = 0.22; // heller, damit die UI clean bleibt
+            dayDiv.classList.add("split");
+            dayDiv.style.background = `linear-gradient(90deg, ${hexToRgba(TYPE_HEX[t1],a)} 0 50%, ${hexToRgba(TYPE_HEX[t2],a)} 50% 100%)`;
+            dayDiv.style.borderColor = "rgba(15,23,42,.15)";
+          } else if(t1 && TYPE_HEX[t1]){
+            dayDiv.classList.add(t1);
+          }
+        }
+
+        dayDiv.addEventListener("click", (ev)=>{
+          const clicked = dayDiv.dataset.date;
+
+          // Quick delete: Alt/Option + Klick => löscht die "wichtigste" Buchung auf dem Tag
+          if(ev.altKey){
+            const cov = coveringBookings(clicked);
+            if(cov.length === 0) return;
+            cov.sort((a,b)=> (TYPE_PRIORITY[b.type] ?? 0) - (TYPE_PRIORITY[a.type] ?? 0));
+            deleteBookingById(cov[0].id);
+            return;
+          }
+
+          if(!selStart || (selStart && selEnd)){
+            selStart = clicked;
+            selEnd = null;
+          } else {
+            selEnd = clicked;
+          }
+
+          updateUI();
+          applyPreview();
+        });
+
+        daysDiv.appendChild(dayDiv);
+      }
+
+      monthDiv.appendChild(daysDiv);
+      calendar.appendChild(monthDiv);
+    }
+
+    updateUI();
+    applyPreview();
+  }
+
+  function renderAll(){
+    renderCalendar();
+    renderBookingsList();
+  }
+
+  uiSave.addEventListener("click", ()=>{
+    if(!selStart || !selEnd){
+      alert("Bitte zuerst Start- und Endtag anklicken.");
+      return;
+    }
+    const [start,end] = normalizeRange(selStart, selEnd);
+    bookings.push({ id: genId(), start, end, type: uiType.value });
+    saveBookings(bookings);
+
+    selStart = null;
+    selEnd = null;
+    updateUI();
+    applyPreview();
+
+    renderAll();
+  });
+
+  uiClear.addEventListener("click", ()=>{
+    selStart = null;
+    selEnd = null;
+    updateUI();
+    applyPreview();
+  });
+
+  uiClearAll.addEventListener("click", ()=>{
+    if(!confirm("Wirklich ALLE Buchungen löschen?")) return;
+    bookings = [];
+    saveBookings(bookings);
+    selStart = null;
+    selEnd = null;
+    updateUI();
+    applyPreview();
+    renderAll();
+  });
+
+  uiExport.addEventListener("click", async ()=>{
+    const txt = JSON.stringify(bookings, null, 2);
+    try{
+      await navigator.clipboard.writeText(txt);
+      alert("Export in Zwischenablage kopiert.");
+    } catch {
+      alert("Kopieren ging nicht. Hier ist das JSON:\n\n" + txt);
+    }
+  });
+
+  uiImport.addEventListener("keydown", (e)=>{
+    if(e.key !== "Enter") return;
+    const txt = uiImport.value.trim();
+    if(!txt) return;
+    try{
+      const arr = JSON.parse(txt);
+      if(!Array.isArray(arr)) throw new Error("Kein Array");
+      for(const b of arr){
+        if(!b.start || !b.end || !b.type) throw new Error("Fehlende Felder");
+        normalizeBooking(b);
+      }
+      bookings = arr;
+      saveBookings(bookings);
+      uiImport.value = "";
+      renderAll();
+      alert("Import ok.");
+    } catch(err){
+      alert("Import fehlgeschlagen: " + (err?.message || err));
+    }
+  });
+
+  renderAll();
+</script>
+</body>
+</html>
